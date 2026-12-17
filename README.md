@@ -143,8 +143,9 @@ The private API usage builds on open-source work that documented it:
 
 ## Licence
 
-[Zero-Clause BSD](LICENSE): use, copy, modify and distribute for any
-purpose, with no attribution required.
+[MIT](LICENSE). Binary distributions must also include the licence of
+[swift-argument-parser](https://github.com/apple/swift-argument-parser)
+(Apache 2.0).
 
 ## Disclaimer
 
