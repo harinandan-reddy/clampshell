@@ -1,0 +1,23 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make dist
+      - name: Check the binary's version matches the tag
+        run: |
+          v=$(.build/release/clampshell --version)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "version $v does not match tag $GITHUB_REF_NAME"; exit 1; }
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --generate-notes \
+            dist/clampshell-macos-arm64.tar.gz dist/clampshell-macos-arm64.tar.gz.sha256

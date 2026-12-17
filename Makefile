@@ -11,7 +11,7 @@ FISH_COMPDIR ?= $(BREW_PREFIX)/share/fish/vendor_completions.d
 PWSH_COMPDIR ?= $(PREFIX)/share/clampshell
 BIN          := .build/release/clampshell
 
-.PHONY: build completions install uninstall clean
+.PHONY: build completions install uninstall dist clean
 
 build:
 	swift build -c release
@@ -41,5 +41,17 @@ uninstall:
 	rm -f $(BINDIR)/clampshell $(ZSH_COMPDIR)/_clampshell $(BASH_COMPDIR)/clampshell \
 	      $(FISH_COMPDIR)/clampshell.fish $(PWSH_COMPDIR)/clampshell.ps1
 
+# Release tarball for the Homebrew formula: version-free asset name, so the
+# tap's bump script can match it, plus a "sum  name" .sha256 file.
+DIST_NAME := clampshell-macos-arm64
+dist: completions
+	rm -rf dist && mkdir -p dist/$(DIST_NAME)/completions
+	cp $(BIN) LICENSE README.md dist/$(DIST_NAME)/
+	cp completions/* dist/$(DIST_NAME)/completions/
+	cp .build/checkouts/swift-argument-parser/LICENSE.txt dist/$(DIST_NAME)/THIRD-PARTY-LICENSE-swift-argument-parser.txt
+	tar -C dist/$(DIST_NAME) -czf dist/$(DIST_NAME).tar.gz .
+	cd dist && shasum -a 256 $(DIST_NAME).tar.gz > $(DIST_NAME).tar.gz.sha256
+	@cat dist/$(DIST_NAME).tar.gz.sha256
+
 clean:
-	rm -rf .build
+	rm -rf .build dist
