@@ -21,7 +21,7 @@ display. It needs no root access, no SIP changes and no paid app.
 | `apply --dry-run` | Done | Says whether the current mode breaks a rule and which offered mode would replace it. `--what-if 12@144` plans from another mode. Changes nothing |
 | `config` | Done | `path`, `example` and `check` for the rules file |
 | `apply` | Done | Applies the rules once: refresh rate first through Apple's public CoreGraphics API, then the colour mode through `CADisplay` |
-| `watch` | Planned | Re-applies the rules after every reconnect, lid close and wake |
+| `watch` | Done | Re-applies the rules after display changes and wake, and checks every 10 s as a backup. Runs as a hidden app so macOS delivers display events |
 | `reset` | On hold | Resets a Synaptics VMM7100 DisplayPort-to-HDMI converter over USB |
 
 ## Build, install and run

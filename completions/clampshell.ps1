@@ -2,9 +2,10 @@
 Register-ArgumentCompleter -Native -CommandName clampshell -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     $tree = @{
-        '' = @('--help', '--version', '-h', 'apply', 'config', 'help', 'selftest-switch', 'status')
+        '' = @('--help', '--version', '-h', 'apply', 'config', 'help', 'selftest-switch', 'status', 'watch')
         'status' = @('--all', '--display', '--help', '--version', '-a', '-d', '-h')
         'apply' = @('--config', '--display', '--dry-run', '--help', '--version', '--what-if', '-d', '-h')
+        'watch' = @('--config', '--help', '--interval', '--settle', '--verbose', '--version', '-h')
         'config' = @('--help', '--version', '-h', 'check', 'example', 'path')
         'config path' = @('--help', '--version', '-h')
         'config example' = @('--help', '--version', '-h')

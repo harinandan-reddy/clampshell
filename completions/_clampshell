@@ -52,6 +52,7 @@ _clampshell() {
         local -ar subcommands=(
             'status:Show each external display'\''s live mode, as the hardware and as macOS report it (read-only).'
             'apply:Bring displays back within their rules: refresh rate first, then colour mode.'
+            'watch:Keep displays within their rules: re-check after reconnects, lid close, wake, and on a timer.'
             'config:Show where the rules file lives, an example, or check a rules file.'
             'help:Show subcommand help information.'
         )
@@ -59,7 +60,7 @@ _clampshell() {
         ;;
     arg)
         case "${words[1]}" in
-        status|apply|config|help)
+        status|apply|watch|config|help)
             "_clampshell_${words[1]}" && ret=0
             ;;
         esac
@@ -89,6 +90,21 @@ _clampshell_apply() {
         '(--display -d)'{--display,-d}'[Only consider displays whose name contains this text.]:display:'
         '--config[Path to the rules file (default\: ~/.config/clampshell/config.json).]:config:'
         '--what-if[Plan as if the display were in another mode, given as <bits>@<hz>, for example 12@120 or 10@144.]:what-if:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_clampshell_watch() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--config[Path to the rules file (default\: ~/.config/clampshell/config.json).]:config:'
+        '--interval[Seconds between periodic checks.]:interval:'
+        '--settle[Seconds to wait after a display change before checking.]:settle:'
+        '--verbose[Log every display event and every reading.]'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )

@@ -173,13 +173,13 @@ _clampshell() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    status|apply|config|help)
+    status|apply|watch|config|help)
         # Offer subcommand argument completions
         "_clampshell_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'status apply config help' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'status apply watch config help' -- "${cur}"))
         ;;
     esac
 }
@@ -215,6 +215,27 @@ _clampshell_apply() {
         return
         ;;
     '--what-if')
+        return
+        ;;
+    esac
+}
+
+_clampshell_watch() {
+    repeating_flags=()
+    non_repeating_flags=(--verbose --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--config --interval --settle)
+    __clampshell_offer_flags_options 0
+
+    # Offer option value completions
+    case "${prev}" in
+    '--config')
+        return
+        ;;
+    '--interval')
+        return
+        ;;
+    '--settle')
         return
         ;;
     esac

@@ -1,3 +1,4 @@
+import AppKit
 import ArgumentParser
 import Foundation
 
@@ -8,7 +9,7 @@ struct Clampshell: ParsableCommand {
         abstract: "Keep an external display's link in a mode it can actually hold.",
         discussion: "See README.md for the rules file and safety rules.",
         version: "0.3.0-dev",
-        subcommands: [Status.self, Apply.self, ConfigCommand.self, SelfTest.self]
+        subcommands: [Status.self, Apply.self, Watch.self, ConfigCommand.self, SelfTest.self]
     )
 }
 
@@ -172,5 +173,36 @@ struct ConfigCommand: ParsableCommand {
                 print("  rule \(index + 1): matches \(matched.isEmpty ? "no connected display" : matched.joined(separator: ", "))")
             }
         }
+    }
+}
+
+struct Watch: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        abstract: "Keep displays within their rules: re-check after reconnects, lid close, wake, and on a timer."
+    )
+
+    @Option(help: "Path to the rules file (default: ~/.config/clampshell/config.json).")
+    var config: String?
+
+    @Option(help: "Seconds between periodic checks.")
+    var interval: Double = 10
+
+    @Option(help: "Seconds to wait after a display change before checking.")
+    var settle: Double = 2
+
+    @Flag(help: "Log every display event and every reading.")
+    var verbose = false
+
+    func run() throws {
+        let path = config.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Config.defaultPath
+        // Display reconfiguration callbacks and workspace notifications are only
+        // delivered to a process with an app connection to WindowServer. A hidden
+        // app (no Dock icon, no menu bar) provides that.
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+        let watcher = Watcher(configPath: path, interval: interval, settle: settle)
+        watcher.verbose = verbose
+        watcher.start()
+        app.run()
     }
 }
