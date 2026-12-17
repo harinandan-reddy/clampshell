@@ -1,24 +1,16 @@
 import Foundation
 
-let usage = """
-clampshell — keep an external display's link in a mode it can actually hold.
-
-Usage:
-  clampshell status [--all]   Show each external display's live connection mode
-                              and the colour modes its current timing allows.
-                              Read-only. --all also lists every timing.
-  clampshell help             Show this text.
-
-Planned (not yet implemented): apply, watch, reset. See README.md.
-"""
-
-func status(showAllTimings: Bool) -> Int32 {
-    let framebuffers = ExternalFramebuffer.all()
+/// Prints the live mode and the allowed colour modes for each external display.
+/// Read-only: it opens the framebuffer and reads, it never sets anything.
+func status(showAllTimings: Bool, nameFilter: String?) -> Int32 {
+    let framebuffers = ExternalFramebuffer.all().filter { fb in
+        !fb.timings.isEmpty && (nameFilter.map { fb.name.localizedCaseInsensitiveContains($0) } ?? true)
+    }
     if framebuffers.isEmpty {
         print("No external displays found.")
         return 1
     }
-    for fb in framebuffers where !fb.timings.isEmpty {
+    for fb in framebuffers {
         print("== \(fb.name)")
         print("   registry: \(fb.registryPath)")
         print("   timings: \(fb.timings.count), colour elements: \(fb.colors.count)")
@@ -64,15 +56,4 @@ func status(showAllTimings: Bool) -> Int32 {
         }
     }
     return 0
-}
-
-let arguments = Array(CommandLine.arguments.dropFirst())
-switch arguments.first {
-case "status":
-    exit(status(showAllTimings: arguments.contains("--all")))
-case nil, "help", "-h", "--help":
-    print(usage)
-default:
-    print(usage)
-    exit(64)
 }
