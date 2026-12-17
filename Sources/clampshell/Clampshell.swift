@@ -8,7 +8,7 @@ struct Clampshell: ParsableCommand {
         commandName: "clampshell",
         abstract: "Keep an external display's link in a mode it can actually hold.",
         discussion: "See README.md for the rules file and safety rules.",
-        version: "0.3.0-dev",
+        version: "0.3.0",
         subcommands: [Status.self, Apply.self, Watch.self, ConfigCommand.self, SelfTest.self]
     )
 }
