@@ -86,6 +86,17 @@ Example output for a TV behind a USB-C to HDMI 2.1 converter:
      ...
 ```
 
+## Tested hardware
+
+| Part | Details |
+|---|---|
+| Mac | 16-inch MacBook Pro, M5 Pro, macOS 27.3 |
+| Display | LG OLED65C56LA (LG C5, 65-inch) |
+| Cable | Cable Matters 201462-BLK-10, USB-C to HDMI 2.1, 3 m |
+| Converter chip in the cable | Synaptics VMM7100, confirmed: USB vendor 0x06cb, product 0x7100 (System Information); DisplayPort branch ID "SYNAq", firmware 7.02.116 |
+| Working mode | 3840x2160, 120 Hz, 10-bit RGB Full, HDR10, HDMI link at 40 Gbps |
+| Failing modes | 12-bit at 120 Hz and any mode at 144 Hz, which need a 48 Gbps link |
+
 ## Rules file
 
 `~/.config/clampshell/config.json` (print it with `clampshell config example`):
