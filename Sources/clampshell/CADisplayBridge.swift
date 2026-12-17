@@ -17,6 +17,8 @@ struct DisplayModeInfo {
     /// For example "HDR10" or "SDR".
     let hdrMode: String
     let isVirtual: Bool
+    /// CADisplayMode's own 64-bit identifier (`internalRepresentation`), if present.
+    let id: UInt64?
 
     /// "RGB", "YCbCr 4:4:4", "YCbCr 4:2:2" or "YCbCr 4:2:0", parsed from colorMode.
     var encoding: String {
@@ -41,6 +43,7 @@ struct DisplayModeInfo {
     }
 
     func sameMode(as other: DisplayModeInfo) -> Bool {
+        if let a = id, let b = other.id { return a == b }
         if let a = object, let b = other.object { return a.isEqual(b) }
         return width == other.width && height == other.height
             && abs(refreshHz - other.refreshHz) < 0.01 && bitDepth == other.bitDepth
@@ -81,6 +84,28 @@ enum CADisplayBridge {
         }
     }
 
+    /// Re-reads one display after asking CADisplay to refresh itself with `-update`,
+    /// and returns the raw display object alongside the parsed data.
+    static func fresh(displayID: CGDirectDisplayID) -> (object: NSObject, info: CADisplayInfo)? {
+        guard let cls = NSClassFromString("CADisplay") as? NSObject.Type,
+              cls.responds(to: NSSelectorFromString("displays")),
+              let objects = cls.value(forKey: "displays") as? [NSObject],
+              let object = objects.first(where: { (read($0, "displayId") as? NSNumber)?.uint32Value == displayID })
+        else { return nil }
+        if object.responds(to: NSSelectorFromString("update")) {
+            _ = object.perform(NSSelectorFromString("update"))
+        }
+        let available = (read(object, "availableModes") as? [NSObject] ?? []).compactMap(mode)
+        let info = CADisplayInfo(
+            displayID: displayID,
+            name: screenNamesByDisplayID()[displayID] ?? (read(object, "name") as? String ?? "Display \(displayID)"),
+            isExternal: (read(object, "isExternal") as? NSNumber)?.boolValue ?? false,
+            current: (read(object, "currentMode") as? NSObject).flatMap(mode),
+            available: available
+        )
+        return (object, info)
+    }
+
     private static func mode(_ object: NSObject) -> DisplayModeInfo? {
         guard let width = (read(object, "width") as? NSNumber)?.intValue,
               let height = (read(object, "height") as? NSNumber)?.intValue,
@@ -92,7 +117,8 @@ enum CADisplayBridge {
         return DisplayModeInfo(
             object: object, width: width, height: height, refreshHz: refresh,
             bitDepth: depth, colorMode: colorMode, hdrMode: hdrMode,
-            isVirtual: (read(object, "isVirtual") as? NSNumber)?.boolValue ?? false
+            isVirtual: (read(object, "isVirtual") as? NSNumber)?.boolValue ?? false,
+            id: (read(object, "internalRepresentation") as? NSNumber)?.uint64Value
         )
     }
 

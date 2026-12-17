@@ -8,7 +8,7 @@ struct Clampshell: ParsableCommand {
         abstract: "Keep an external display's link in a mode it can actually hold.",
         discussion: "Setting modes is not enabled in this build; apply only supports --dry-run. See README.md.",
         version: "0.2.0-dev",
-        subcommands: [Status.self, Apply.self, ConfigCommand.self]
+        subcommands: [Status.self, Apply.self, ConfigCommand.self, SelfTest.self]
     )
 }
 
