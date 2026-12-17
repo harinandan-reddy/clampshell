@@ -173,13 +173,13 @@ _clampshell() {
     unset 'unparsed_words[0]'
     unparsed_words=("${unparsed_words[@]}")
     case "${subcommand}" in
-    status|help)
+    status|apply|config|help)
         # Offer subcommand argument completions
         "_clampshell_${subcommand}"
         ;;
     *)
         # Offer subcommand completions
-        COMPREPLY+=($(compgen -W 'status help' -- "${cur}"))
+        COMPREPLY+=($(compgen -W 'status apply config help' -- "${cur}"))
         ;;
     esac
 }
@@ -194,6 +194,81 @@ _clampshell_status() {
     # Offer option value completions
     case "${prev}" in
     '--display'|'-d')
+        return
+        ;;
+    esac
+}
+
+_clampshell_apply() {
+    repeating_flags=()
+    non_repeating_flags=(--dry-run --version -h --help)
+    repeating_options=()
+    non_repeating_options=(--display -d --config --what-if)
+    __clampshell_offer_flags_options 0
+
+    # Offer option value completions
+    case "${prev}" in
+    '--display'|'-d')
+        return
+        ;;
+    '--config')
+        return
+        ;;
+    '--what-if')
+        return
+        ;;
+    esac
+}
+
+_clampshell_config() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=()
+    __clampshell_offer_flags_options 0
+
+    # Offer subcommand / subcommand argument completions
+    local -r subcommand="${unparsed_words[0]}"
+    unset 'unparsed_words[0]'
+    unparsed_words=("${unparsed_words[@]}")
+    case "${subcommand}" in
+    path|example|check)
+        # Offer subcommand argument completions
+        "_clampshell_config_${subcommand}"
+        ;;
+    *)
+        # Offer subcommand completions
+        COMPREPLY+=($(compgen -W 'path example check' -- "${cur}"))
+        ;;
+    esac
+}
+
+_clampshell_config_path() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=()
+    __clampshell_offer_flags_options 0
+}
+
+_clampshell_config_example() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=()
+    __clampshell_offer_flags_options 0
+}
+
+_clampshell_config_check() {
+    repeating_flags=()
+    non_repeating_flags=(--version -h --help)
+    repeating_options=()
+    non_repeating_options=(--config)
+    __clampshell_offer_flags_options 0
+
+    # Offer option value completions
+    case "${prev}" in
+    '--config')
         return
         ;;
     esac

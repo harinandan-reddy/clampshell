@@ -50,14 +50,16 @@ _clampshell() {
     case "${state}" in
     command)
         local -ar subcommands=(
-            'status:Show each external display'\''s live mode and the colour modes its timing allows (read-only).'
+            'status:Show each external display'\''s live mode, as the hardware and as macOS report it (read-only).'
+            'apply:Bring displays back within their rules. This build only supports --dry-run.'
+            'config:Show where the rules file lives, an example, or check a rules file.'
             'help:Show subcommand help information.'
         )
         _describe -V subcommand subcommands && ret=0
         ;;
     arg)
         case "${words[1]}" in
-        status|help)
+        status|apply|config|help)
             "_clampshell_${words[1]}" && ret=0
             ;;
         esac
@@ -72,6 +74,85 @@ _clampshell_status() {
     local -ar arg_specs=(
         '(--all -a)'{--all,-a}'[Also list every timing the display offers.]'
         '(--display -d)'{--display,-d}'[Only show displays whose name contains this text.]:display:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_clampshell_apply() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--dry-run[Show what would change and why, without changing anything.]'
+        '(--display -d)'{--display,-d}'[Only consider displays whose name contains this text.]:display:'
+        '--config[Path to the rules file (default\: ~/.config/clampshell/config.json).]:config:'
+        '--what-if[Plan as if the display were in another mode, given as <bits>@<hz>, for example 12@120 or 10@144.]:what-if:'
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_clampshell_config() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+        '(-): :->command'
+        '(-)*:: :->arg'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+    case "${state}" in
+    command)
+        local -ar subcommands=(
+            'path:Print the default rules file path.'
+            'example:Print an example rules file.'
+            'check:Validate a rules file and show which displays each rule matches.'
+        )
+        _describe -V subcommand subcommands && ret=0
+        ;;
+    arg)
+        case "${words[1]}" in
+        path|example|check)
+            "_clampshell_config_${words[1]}" && ret=0
+            ;;
+        esac
+        ;;
+    esac
+
+    return "${ret}"
+}
+
+_clampshell_config_path() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_clampshell_config_example() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--version[Show the version.]'
+        '(-h --help)'{-h,--help}'[Show help information.]'
+    )
+    _arguments -w -s -S : "${arg_specs[@]}" && ret=0
+
+    return "${ret}"
+}
+
+_clampshell_config_check() {
+    local -i ret=1
+    local -ar arg_specs=(
+        '--config[Path to the rules file (default\: ~/.config/clampshell/config.json).]:config:'
         '--version[Show the version.]'
         '(-h --help)'{-h,--help}'[Show help information.]'
     )

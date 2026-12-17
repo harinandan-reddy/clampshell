@@ -57,3 +57,15 @@ func status(showAllTimings: Bool, nameFilter: String?) -> Int32 {
     }
     return 0
 }
+
+/// The live hardware colour mode of the external framebuffer whose product name
+/// contains `name`, read with the read-only IOMobileFramebufferGetDigitalOutMode.
+func liveHardwareColor(forName name: String) -> ColorMode? {
+    for fb in ExternalFramebuffer.all() where !fb.timings.isEmpty {
+        guard name.localizedCaseInsensitiveContains(fb.name) || fb.name.localizedCaseInsensitiveContains(name) else { continue }
+        guard case .success(let (first, _)) = IOMFB.readMode(service: fb.service) else { return nil }
+        let colorID = first >= 10000 ? Int(first) - 10000 : Int(first)
+        return fb.colors.first { $0.id == colorID }
+    }
+    return nil
+}

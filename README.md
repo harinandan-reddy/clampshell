@@ -2,27 +2,27 @@
 
 Keep an external display's link in a mode it can actually hold.
 
-On Apple silicon Macs, macOS picks the colour mode (bit depth, pixel encoding,
-range, HDR transfer function) for an external display by itself. It ranks the
-modes by a score and takes the highest, and 12-bit modes always score highest.
-When the cable, adapter or display cannot carry that mode, the result is
-"No Signal", and macOS picks the same mode again after every reconnect, lid
-close or wake.
+On Apple silicon Macs, macOS picks each external display's mode by itself:
+resolution, refresh rate, bit depth, pixel encoding, range and HDR. It ranks
+the modes by a score, and 12-bit modes and the highest refresh rates always
+score highest. When the cable, adapter or display cannot carry that mode, the
+result is "No Signal", and macOS picks the same mode again after every
+reconnect, lid close or wake.
 
-clampshell watches external displays and holds them to rules you set, such as
-"never more than 10-bit above 100 Hz" or "never above 120 Hz". It works with
-any external display. It needs no root access, no SIP changes and no paid app.
+clampshell holds each display to rules you set, such as "never above 120 Hz"
+or "never more than 10-bit at 100 Hz and above". It works with any external
+display. It needs no root access, no SIP changes and no paid app.
 
 ## Status
 
-Early. Only the read-only `status` command exists so far.
-
 | Command | State | What it does |
 |---|---|---|
-| `status` | Done | Shows each external display's live timing and colour mode, and every colour mode the current timing allows, with macOS's score for each |
-| `apply` | Planned | Applies the rules once |
-| `watch` | Planned | Runs in the background and re-applies the rules after every reconnect |
-| `reset` | Planned | Resets a Synaptics VMM7100 DisplayPort-to-HDMI converter over USB |
+| `status` | Done | Shows each external display's live mode twice: as the hardware reports it and as macOS reports it, and says whether they agree |
+| `apply --dry-run` | Done | Says whether the current mode breaks a rule and which offered mode would replace it. `--what-if 12@144` plans from another mode. Changes nothing |
+| `config` | Done | `path`, `example` and `check` for the rules file |
+| `apply` | Planned | Applies the rules once. Disabled in this build |
+| `watch` | Planned | Re-applies the rules after every reconnect, lid close and wake |
+| `reset` | On hold | Resets a Synaptics VMM7100 DisplayPort-to-HDMI converter over USB |
 
 ## Build, install and run
 
@@ -53,6 +53,10 @@ clampshell --help              # list commands
 clampshell status              # every external display
 clampshell status --display lg # only displays whose name contains "lg"
 clampshell status --all        # also list every timing
+clampshell config example      # print an example rules file
+clampshell config check        # validate the rules file
+clampshell apply --dry-run     # what would change, and why
+clampshell apply --dry-run --what-if 12@144   # plan from another mode
 clampshell --version
 ```
 
@@ -82,11 +86,12 @@ Example output for a TV behind a USB-C to HDMI 2.1 converter:
      ...
 ```
 
-## Planned rules (generic, per display)
+## Rules file
+
+`~/.config/clampshell/config.json` (print it with `clampshell config example`):
 
 ```json
 {
-  "pollSeconds": 3,
   "displays": [
     {
       "match": { "nameContains": "LG TV" },
@@ -94,52 +99,62 @@ Example output for a TV behind a USB-C to HDMI 2.1 converter:
       "maxDepth": 10,
       "maxDepthAboveHz": 100,
       "prefer": { "encoding": "RGB", "range": "Full" },
-      "linkWatch": { "downSeconds": 10, "resetVMM7100": true }
+      "keepHDR": true
     }
   ]
 }
 ```
 
-Leaving out `match` applies the rule to every external display.
+| Key | Meaning |
+|---|---|
+| `match.nameContains` | Case-insensitive part of the display name. Omit to match every external display |
+| `maxRefreshHz` | Never run above this refresh rate |
+| `maxDepth`, `maxDepthAboveHz` | Never use more bits per colour than `maxDepth` at or above `maxDepthAboveHz`. Omit `maxDepthAboveHz` to apply the limit at every refresh rate |
+| `prefer.encoding`, `prefer.range` | Tie-breakers when choosing a replacement: `RGB`, `YCbCr 4:4:4`, `YCbCr 4:2:2`; `Full` or `Limited` |
+| `keepHDR` | Keep the current HDR state when choosing a replacement (default `true`) |
+
+A replacement mode always has the same resolution as the current one. Among the
+modes that obey every rule, clampshell prefers the highest refresh rate, then
+the preferred encoding and range, then the most bits.
 
 ## How it works
 
-- The live mode is read with the private
-  `IOMobileFramebufferGetDigitalOutMode` call and set with
-  `IOMobileFramebufferSetDigitalOutMode`. Both are loaded at runtime with
-  `dlopen`, so a future macOS that removes them produces an error, not a crash
-  at launch.
-- The available modes come from the IORegistry: each
-  `IOMobileFramebufferShim` node has `TimingElements`, and each timing has a
-  `ColorModes` list.
-- The digital-out IDs are the registry element IDs plus 10000. This was
-  observed on macOS 27.3 and is consistent with IDs published by DisplayFixer.
-- Registry `EOTF` values: 0 is SDR and 2 is PQ (HDR10). Value 3 also appears and
-  is not yet identified.
+- **Reading (done).** The live hardware mode comes from the private
+  `IOMobileFramebufferGetDigitalOutMode` call and the IORegistry
+  (`TimingElements`, `ColorModes`). macOS's own view and the list of offered
+  modes come from the private QuartzCore class `CADisplay`
+  (`currentMode`, `availableModes`). `status` compares the two.
+- **Changing (planned).** Through `CADisplay`'s `setCurrentMode:`, always with
+  a mode object taken from that display's current `availableModes` list.
+  WindowServer then applies the change itself. This is the route Crisp uses,
+  and BetterDisplay's binary contains the same selector names.
+- **Rejected routes.** Calling `IOMobileFramebufferSetDigitalOutMode` directly
+  bypasses WindowServer, and doing so with a mode the display was not offering
+  has kernel-panicked a Mac (reported by DisplayFixer). SkyLight's
+  `SLSSetDisplayOutputMode` was also rejected: its arguments are only known
+  from disassembly, and its "current" value did not follow real mode changes.
 
-## Safety rules for `apply` and `watch`
+## Safety rules
 
-Setting a colour mode that the display is not currently offering has
-kernel-panicked at least one Mac (reported by DisplayFixer). So clampshell will:
-
-1. only choose a colour mode from the current timing's live `ColorModes` list,
-   re-read immediately before every set;
-2. never choose a mode listed in the timing's `UnsafeColorElementIDs`;
-3. never act while the display is asleep or mid-reconnect;
-4. read the live mode back after every set, and back off after a failure.
+1. Only modes from `CADisplay`'s current list, at the same resolution, never
+   virtual modes.
+2. Re-read the list immediately before every change, and read the result back
+   after it.
+3. Never call the framebuffer setter directly and never write DPCD registers.
+4. Never act while the display is asleep, and limit how often it acts.
 
 ## Credits
 
-The private API usage builds on open-source work that documented it:
-
+- [didriksg/Crisp](https://github.com/didriksg/Crisp): the `CADisplay` colour
+  mode approach in a maintained app
 - [olekovin/mac-rgb-lock](https://github.com/olekovin/mac-rgb-lock) and
   [nachmore/mac-display](https://github.com/nachmore/mac-display): digital-out
-  mode get and set
+  mode reading
 - [Vextil/DisplayFixer](https://github.com/Vextil/DisplayFixer): research on
   mode IDs, link data and the panic risk
 - [FisiFla/FBD](https://github.com/FisiFla/FBD): DPCD reads over AUX
 - [waydabber/vmm7100reset](https://github.com/waydabber/vmm7100reset): VMM7100
-  reset over USB HID
+  reset over USB
 
 ## Licence
 
