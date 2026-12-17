@@ -20,7 +20,7 @@ display. It needs no root access, no SIP changes and no paid app.
 | `status` | Done | Shows each external display's live mode twice: as the hardware reports it and as macOS reports it, and says whether they agree |
 | `apply --dry-run` | Done | Says whether the current mode breaks a rule and which offered mode would replace it. `--what-if 12@144` plans from another mode. Changes nothing |
 | `config` | Done | `path`, `example` and `check` for the rules file |
-| `apply` | Planned | Applies the rules once. Disabled in this build |
+| `apply` | Done | Applies the rules once: refresh rate first through Apple's public CoreGraphics API, then the colour mode through `CADisplay` |
 | `watch` | Planned | Re-applies the rules after every reconnect, lid close and wake |
 | `reset` | On hold | Resets a Synaptics VMM7100 DisplayPort-to-HDMI converter over USB |
 
@@ -124,8 +124,11 @@ the preferred encoding and range, then the most bits.
   (`TimingElements`, `ColorModes`). macOS's own view and the list of offered
   modes come from the private QuartzCore class `CADisplay`
   (`currentMode`, `availableModes`). `status` compares the two.
-- **Changing (planned).** Through `CADisplay`'s `setCurrentMode:`, always with
-  a mode object taken from that display's current `availableModes` list.
+- **Changing the refresh rate.** Apple's public CoreGraphics configuration API
+  (`CGConfigureDisplayWithDisplayMode`), keeping resolution, scaling and pixel
+  size. The choice is stored like a System Settings change.
+- **Changing the colour mode.** `CADisplay`'s `setCurrentMode:`, always with a
+  mode object taken from that display's current `availableModes` list.
   WindowServer then applies the change itself. This is the route Crisp uses,
   and BetterDisplay's binary contains the same selector names.
 - **Rejected routes.** Calling `IOMobileFramebufferSetDigitalOutMode` directly

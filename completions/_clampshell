@@ -51,7 +51,7 @@ _clampshell() {
     command)
         local -ar subcommands=(
             'status:Show each external display'\''s live mode, as the hardware and as macOS report it (read-only).'
-            'apply:Bring displays back within their rules. This build only supports --dry-run.'
+            'apply:Bring displays back within their rules: refresh rate first, then colour mode.'
             'config:Show where the rules file lives, an example, or check a rules file.'
             'help:Show subcommand help information.'
         )

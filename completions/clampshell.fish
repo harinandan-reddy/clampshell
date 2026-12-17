@@ -94,7 +94,7 @@ complete -c 'clampshell' -f
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_flags_or_options "clampshell" version' -l 'version' -d 'Show the version.'
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_flags_or_options "clampshell" h help' -s 'h' -l 'help' -d 'Show help information.'
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_positional "clampshell" -eq 1' -fa 'status' -d 'Show each external display\'s live mode, as the hardware and as macOS report it (read-only).'
-complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_positional "clampshell" -eq 1' -fa 'apply' -d 'Bring displays back within their rules. This build only supports --dry-run.'
+complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_positional "clampshell" -eq 1' -fa 'apply' -d 'Bring displays back within their rules: refresh rate first, then colour mode.'
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_positional "clampshell" -eq 1' -fa 'config' -d 'Show where the rules file lives, an example, or check a rules file.'
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_positional "clampshell" -eq 1' -fa 'help' -d 'Show subcommand help information.'
 complete -c 'clampshell' -n '__clampshell_should_offer_completions_for_flags_or_options "clampshell status" a all' -l 'all' -s 'a' -d 'Also list every timing the display offers.'

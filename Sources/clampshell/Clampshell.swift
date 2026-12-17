@@ -6,8 +6,8 @@ struct Clampshell: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "clampshell",
         abstract: "Keep an external display's link in a mode it can actually hold.",
-        discussion: "Setting modes is not enabled in this build; apply only supports --dry-run. See README.md.",
-        version: "0.2.0-dev",
+        discussion: "See README.md for the rules file and safety rules.",
+        version: "0.3.0-dev",
         subcommands: [Status.self, Apply.self, ConfigCommand.self, SelfTest.self]
     )
 }
@@ -51,7 +51,7 @@ struct Status: ParsableCommand {
 
 struct Apply: ParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Bring displays back within their rules. This build only supports --dry-run."
+        abstract: "Bring displays back within their rules: refresh rate first, then colour mode."
     )
 
     @Flag(help: "Show what would change and why, without changing anything.")
@@ -67,9 +67,8 @@ struct Apply: ParsableCommand {
     var whatIf: String?
 
     func run() throws {
-        guard dryRun else {
-            print("Setting modes is not enabled in this build. Use --dry-run.")
-            throw ExitCode(64)
+        if whatIf != nil && !dryRun {
+            print("--what-if only works with --dry-run."); throw ExitCode(64)
         }
         let path = config.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) } ?? Config.defaultPath
         guard let rules = try Config.load(from: path) else {
@@ -84,6 +83,16 @@ struct Apply: ParsableCommand {
             print("== \(info.name)")
             guard let rule = rules.rule(forDisplayNamed: info.name) else {
                 print("   no rule matches this display; nothing to do")
+                continue
+            }
+            if !dryRun {
+                print("   current: \(info.current!.summary)")
+                switch Enforcer.enforce(displayID: info.displayID, rule: rule, log: { print("   \($0)") }) {
+                case .compliant: print("   within the rules; nothing to do")
+                case .fixed: print("   fixed: \(CADisplayBridge.fresh(displayID: info.displayID)?.info.current?.summary ?? "?")")
+                case .skipped(let why): print("   skipped: \(why)")
+                case .failed(let why): print("   FAILED: \(why)"); throw ExitCode(2)
+                }
                 continue
             }
             var current = info.current!
